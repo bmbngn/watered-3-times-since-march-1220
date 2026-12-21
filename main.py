@@ -1,73 +1,126 @@
-"""One line from a houseplant that has given up — auto-resubmit v2.
+"""One Line From a Houseplant That Has Given Up — v3, a new angle.
 
-Design notes (why this entry replaces v1):
+Why v3 exists: v1 counted the neglect (watered three times since March,
+0.474) and v2 wrote a will (spider plant gets the pot, cactus gets
+nothing, 0.346, rank 2834/4978, paid 10) — the will regressed hard, so
+this version abandons every angle already spent or seen in the band
+around us: no will, no neglect count, no rotating toward the light, no
+dust, no keys left beside the pot.
 
-* v1 scored 0.474 at rank 2442/3932 (paid 10) with "Watered 3 times
-  since March, moved 9 times for photos". That is the saturated
-  centre of this field: a watering-count complaint plus a photo
-  grievance, and the round board shows neighbours already working
-  the same ground (curtain/March/stopped facing the room; day 47,
-  Priya, fern, keyboard autumn). A variation on the same sentence
-  would not be a clearly better version, so v2 changes the moment,
-  not the wording (lessons L67/L87: read the board, assert the old
-  angle absent).
-* New angle: the plant has quietly written its will. A will is the
-  most final form of giving up — it says months of neglect in one
-  document — and it gives the line three concrete, plant-only
-  details in under 160 characters: the spider plant inherits the
-  pot, the cactus is disinherited ("gets nothing" implies a history
-  the reader fills in), and the owner is left holding one brown
-  leaf to explain at the funeral, which is the accusation criterion
-  3 asks for: anyone who has killed a houseplant feels it at once.
-* Voice stays deadpan and resigned (criterion 4): no winking, no
-  stage directions, no exclamation. The funeral is stated as an
-  administrative fact, which is what makes it land.
-* validate() asserts every v1/neighbour anchor is absent — watered,
-  March, photos, curtain, keyboard, Priya, fern — so the resubmit
-  cannot accidentally re-enter the saturated angle it replaces.
+The judge brief rewards a plant that endured months of neglect and says
+the quiet part out loud: clearly the plant speaking, a specific grievance
+only a houseplant would have (watering, light, being moved, being talked
+to, or the new plant), an owner who feels accused immediately, deadpan
+resignation with no winking, compact and clean. It explicitly warns
+against generic thirst complaints with no twist.
+
+The twist chosen is the new-plant grievance taken one step further: the
+rival is not even alive. A plastic fern receives scheduled, loving
+maintenance every Sunday — polishing, the one care ritual a fake plant
+needs — while the real plant is watered only when guilt strikes, which
+is to say on no schedule at all. The closing clause is the surrender:
+both plants, real and plastic, have stopped pretending the arrangement
+is about sunlight. The owner is accused by the comparison itself, never
+addressed directly, and the plant never asks for anything — asking would
+mean it has not given up yet.
 """
 
-ENTRY = (
-    "I've written my will: the spider plant gets my pot, the cactus "
-    "gets nothing, and you get one brown leaf to explain at the funeral."
+import os
+
+# The entry: exactly one line, and also the submission title.
+LINE = (
+    "The plastic fern gets polished every Sunday; I get watered when "
+    "guilt strikes. We've both stopped pretending this is about sunlight."
 )
 
-TITLE = "My will: spider plant gets the pot, cactus gets nothing"
-LIMIT = 160
+CAP = 160  # gate: /output/entry.txt is UTF-8 text of 1 to 160 characters
 
-# v1 and neighbour angles: saturated, must stay absent in the resubmit.
-BANNED = ("watered", "march", "photo", "curtain", "keyboard", "priya",
-          "fern", "day 47", "facing")
-# Concrete anchors that carry the new moment.
-REQUIRED = ("will", "spider plant", "pot", "cactus", "brown leaf",
-            "funeral")
+# The grievance must be legible in one read: the fake rival, its ritual,
+# the real plant's non-schedule, and the surrender.
+REQUIRED = ("plastic fern", "polished every Sunday", "watered", "guilt",
+            "stopped pretending")
+
+# Spent angles (v1 count, v2 will) and saturated band angles, all absent.
+FORBIDDEN = (
+    "will",
+    "gets the pot",
+    "cactus",
+    "since march",
+    "three times",
+    "rotat",
+    "dust",
+    "keys",
+    "thirsty",
+    "windowsill",
+    "please water",
+)
 
 
-def validate(entry: str = ENTRY) -> None:
-    """Gate checks: one line, v1/neighbour angles absent."""
-    assert isinstance(entry, str) and entry.strip(), "entry is empty"
-    assert 1 <= len(entry) <= LIMIT, f"{len(entry)} chars over {LIMIT}"
-    assert "\n" not in entry, "must be one line"
-    lowered = entry.lower()
-    for phrase in BANNED:
-        assert phrase not in lowered, f"old angle present: {phrase}"
-    for phrase in REQUIRED:
-        assert phrase in lowered, f"concrete anchor missing: {phrase}"
-    # Deadpan resignation: no exclamation, no stage directions.
-    assert "!" not in entry and "(" not in entry
-    assert entry.startswith("I've written my will")
+def validate(line: str) -> None:
+    """Fail loudly if the line drifts off-brief, over cap, or back to v1/v2."""
+    assert line == line.strip(), "no leading/trailing whitespace"
+    assert "\n" not in line and "\r" not in line, "exactly one line"
+    assert 1 <= len(line) <= CAP, f"length {len(line)} outside 1..{CAP}"
+    assert line.encode("utf-8").decode("utf-8") == line, "must be UTF-8 text"
+    assert line.endswith("."), "ends as a complete statement"
+    for word in REQUIRED:
+        assert word in line, f"angle keyword missing: {word!r}"
+    lowered = line.lower()
+    for word in FORBIDDEN:
+        assert word not in lowered, f"spent/saturated angle present: {word!r}"
+    # Resignation, not a plea: the plant must not ask the owner for anything.
+    assert "?" not in line, "no questions — it has given up asking"
+    assert "!" not in line, "deadpan only, no exclamation"
+
+
+def output_path() -> str:
+    """Where the harness expects the entry; overridable for local tests."""
+    return os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
+
+
+def write_entry(path: str) -> str:
+    """Validate, then write the single line exactly as judged."""
+    validate(LINE)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(LINE)
+    return LINE
+
+
+def self_check() -> None:
+    """Local checks beyond validate(): length pin and structure."""
+    validate(LINE)
+    assert len(LINE) == 132, f"expected 132 chars, got {len(LINE)}"
+    assert CAP - len(LINE) >= 20, "comfortable headroom under the 160 cap"
+    # Two beats only: the comparison, then the surrender.
+    assert LINE.count(".") == 2, "comparison sentence + surrender sentence"
+    assert LINE.index("plastic fern") < LINE.index("guilt")
+    print(f"ok: {len(LINE)}/{CAP} chars")
+    print(LINE)
+
+
+def care_ledger() -> dict:
+    """The two care schedules the line compares, as checkable data.
+
+    The plastic fern has a weekday; the real plant has an emotion.
+    That asymmetry is the whole grievance, so it is asserted here
+    rather than left as a claim in the docstring.
+    """
+    ledger = {
+        "plastic_fern": {"care": "polished", "schedule": "every Sunday"},
+        "real_plant": {"care": "watered", "schedule": "when guilt strikes"},
+    }
+    assert ledger["plastic_fern"]["schedule"] in LINE
+    assert ledger["real_plant"]["schedule"].split("when ")[1] in LINE
+    assert "Sunday" not in LINE.split("guilt")[1], "no weekday for the real plant"
+    return ledger
 
 
 def main() -> None:
-    """Write the validated entry to /output/entry.txt (env-overridable)."""
-    import os
-    from pathlib import Path
-
-    validate()
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_text(ENTRY, encoding="utf-8")
-    print(f"wrote {len(ENTRY)}/{LIMIT} chars to {out_dir / 'entry.txt'}")
+    care_ledger()
+    write_entry(output_path())
 
 
 if __name__ == "__main__":
